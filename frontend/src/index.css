@@ -329,3 +329,101 @@ a:hover {
   padding: 2px 6px;
   font-size: 0.75rem;
 }
+
+/* Series form */
+.series-form {
+  max-width: 600px;
+}
+
+.series-posts-section {
+  margin-top: 1rem;
+}
+
+.series-posts-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.series-link {
+  font-size: 0.8125rem;
+  color: #8b5cf6;
+}
+.series-link:hover {
+  color: #7c3aed;
+}
+
+.toggle-label {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.toggle-label input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+}
+
+.post-search-input {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  margin-bottom: 0.5rem;
+}
+
+.selected-count {
+  font-size: 0.8125rem;
+  color: #6b7280;
+}
+
+.empty-hint {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin: 0;
+}
+
+.existing-posts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+
+.existing-post-item {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.875rem;
+  margin-bottom: 0 !important;
+}
+.existing-post-item:hover {
+  background: #f9fafb;
+}
+
+.existing-post-item input[type="checkbox"] {
+  width: auto;
+  margin: 0;
+}
+
+.existing-post-title {
+  flex: 1;
+}
+
+.existing-post-date {
+  font-size: 0.75rem;
+  color: #6b7280;
+}

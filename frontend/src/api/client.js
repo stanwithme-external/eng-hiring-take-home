@@ -41,6 +41,17 @@ export const authApi = {
     }),
 };
 
+export const seriesApi = {
+  list: (params = {}) => {
+    const q = new URLSearchParams(params).toString();
+    return api(`/series${q ? `?${q}` : ""}`);
+  },
+  get: (id) => api(`/series/${id}`),
+  create: (data) =>
+    api("/series", { method: "POST", body: JSON.stringify(data) }),
+  delete: (id) => api(`/series/${id}`, { method: "DELETE" }),
+};
+
 export const postsApi = {
   list: (params = {}) => {
     const q = new URLSearchParams(params).toString();

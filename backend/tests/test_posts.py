@@ -1,5 +1,33 @@
 import pytest
+from datetime import datetime, timedelta, timezone
 from httpx import AsyncClient
+
+
+def future(minutes=0):
+    return (datetime.now(timezone.utc) + timedelta(days=1, minutes=minutes)).isoformat()
+
+
+async def make_post(client, headers, title="Test", platform="twitter", status="draft", scheduled_at=None):
+    """Helper to create a post and return the response JSON."""
+    r = await client.post(
+        "/api/posts",
+        headers=headers,
+        json={"title": title, "platform": platform, "status": status, "scheduled_at": scheduled_at},
+    )
+    assert r.status_code == 201
+    return r.json()
+
+
+async def make_series_post(client, headers, title="Test", platform="twitter", scheduled_at=None):
+    """Helper to create a scheduled post, put it in a series, and return the post ID and series ID."""
+    post = await make_post(client, headers, title, platform, "scheduled", scheduled_at or future(0))
+    s = await client.post(
+        "/api/series",
+        headers=headers,
+        json={"name": f"Series for {title}", "platform": platform, "existing_post_ids": [post["id"]]},
+    )
+    assert s.status_code == 201
+    return post["id"], s.json()["id"]
 
 
 @pytest.mark.asyncio
@@ -125,3 +153,98 @@ async def test_filter_posts_by_status(client: AsyncClient, auth_headers: dict):
     posts = r.json()
     assert len(posts) == 1
     assert posts[0]["status"] == "draft"
+
+
+# ── 15-minute platform gap ──
+
+
+@pytest.mark.asyncio
+async def test_create_post_15min_conflict(client: AsyncClient, auth_headers: dict):
+    await make_post(client, auth_headers, "First", "twitter", "scheduled", future(0))
+    r = await client.post(
+        "/api/posts", headers=auth_headers,
+        json={"title": "Too close", "platform": "twitter", "scheduled_at": future(5), "status": "scheduled"},
+    )
+    assert r.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_create_post_different_platform_no_conflict(client: AsyncClient, auth_headers: dict):
+    await make_post(client, auth_headers, "Twitter", "twitter", "scheduled", future(0))
+    r = await client.post(
+        "/api/posts", headers=auth_headers,
+        json={"title": "Instagram", "platform": "instagram", "scheduled_at": future(0), "status": "scheduled"},
+    )
+    assert r.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_update_post_15min_conflict(client: AsyncClient, auth_headers: dict):
+    await make_post(client, auth_headers, "Existing", "twitter", "scheduled", future(0))
+    far = await make_post(client, auth_headers, "Far away", "twitter", "scheduled", future(60))
+    r = await client.patch(
+        f"/api/posts/{far['id']}", headers=auth_headers,
+        json={"scheduled_at": future(5)},
+    )
+    assert r.status_code == 409
+
+
+# ── Series post constraints ──
+
+
+@pytest.mark.asyncio
+async def test_series_post_cannot_change_platform(client: AsyncClient, auth_headers: dict):
+    post_id, _ = await make_series_post(client, auth_headers)
+    r = await client.patch(
+        f"/api/posts/{post_id}", headers=auth_headers,
+        json={"platform": "instagram"},
+    )
+    assert r.status_code == 422
+    assert "platform" in r.json()["detail"].lower()
+
+
+@pytest.mark.asyncio
+async def test_series_post_status_transitions(client: AsyncClient, auth_headers: dict):
+    post_id, _ = await make_series_post(client, auth_headers)
+
+    # Can't go to draft or failed
+    for status in ("draft", "failed"):
+        r = await client.patch(
+            f"/api/posts/{post_id}", headers=auth_headers,
+            json={"status": status},
+        )
+        assert r.status_code == 422
+
+    # Can go to published
+    r = await client.patch(
+        f"/api/posts/{post_id}", headers=auth_headers,
+        json={"status": "published"},
+    )
+    assert r.status_code == 200
+    assert r.json()["status"] == "published"
+
+
+@pytest.mark.asyncio
+async def test_series_post_cannot_reschedule_before_start_date(client: AsyncClient, auth_headers: dict):
+    early = await make_post(client, auth_headers, "Early", "twitter", "scheduled", future(0))
+    late = await make_post(client, auth_headers, "Late", "twitter", "scheduled", future(1440))
+    await client.post(
+        "/api/series", headers=auth_headers,
+        json={"name": "Test", "platform": "twitter", "existing_post_ids": [early["id"], late["id"]]},
+    )
+
+    # Before start_date → rejected
+    before_start = (datetime.now(timezone.utc) + timedelta(days=1, minutes=-60)).isoformat()
+    r = await client.patch(
+        f"/api/posts/{late['id']}", headers=auth_headers,
+        json={"scheduled_at": before_start},
+    )
+    assert r.status_code == 422
+    assert "before the series start date" in r.json()["detail"]
+
+    # After start_date → allowed
+    r = await client.patch(
+        f"/api/posts/{late['id']}", headers=auth_headers,
+        json={"scheduled_at": future(2880)},
+    )
+    assert r.status_code == 200

@@ -1,10 +1,11 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { postsApi } from "../api/client";
+import { postsApi, seriesApi } from "../api/client";
 import { format } from "date-fns";
 
 export default function PostsList() {
   const [posts, setPosts] = useState([]);
+  const [seriesMap, setSeriesMap] = useState({});
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState({ status: "", platform: "" });
 
@@ -13,10 +14,14 @@ export default function PostsList() {
     const params = {};
     if (filter.status) params.status = filter.status;
     if (filter.platform) params.platform = filter.platform;
-    postsApi
-      .list(params)
-      .then((data) => {
-        if (!cancelled) setPosts(data);
+    Promise.all([postsApi.list(params), seriesApi.list()])
+      .then(([postsData, seriesData]) => {
+        if (!cancelled) {
+          setPosts(postsData);
+          const map = {};
+          for (const s of seriesData) map[s.id] = s.name;
+          setSeriesMap(map);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -62,6 +67,7 @@ export default function PostsList() {
             <tr>
               <th>Title</th>
               <th>Platform</th>
+              <th>Series</th>
               <th>Scheduled</th>
               <th>Status</th>
               <th></th>
@@ -70,13 +76,18 @@ export default function PostsList() {
           <tbody>
             {posts.length === 0 ? (
               <tr>
-                <td colSpan={5}>No posts yet. <Link to="/posts/new">Create one</Link>.</td>
+                <td colSpan={6}>No posts yet. <Link to="/posts/new">Create one</Link>.</td>
               </tr>
             ) : (
               posts.map((p) => (
                 <tr key={p.id}>
                   <td>{p.title}</td>
                   <td><span className="platform">{p.platform}</span></td>
+                  <td>
+                    {p.series_id ? (
+                      <Link to={`/series/${p.series_id}`} className="series-link">{seriesMap[p.series_id] || "View series"}</Link>
+                    ) : "—"}
+                  </td>
                   <td>
                     {p.scheduled_at
                       ? format(new Date(p.scheduled_at), "MMM d, yyyy HH:mm")
