@@ -13,7 +13,6 @@ class Series(Base):
     platform = Column(String(64), nullable=False)
     start_date = Column(DateTime(timezone=True), nullable=False)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    on_failure = Column(String(16), default="continue", nullable=False)  # "continue" or "pause"
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     owner = relationship("User", back_populates="series")

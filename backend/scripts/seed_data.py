@@ -49,14 +49,13 @@ def create_post(session, owner_id, title, platform, status, scheduled_at=None):
     return post
 
 
-def create_series(session, owner_id, name, platform, on_failure, post_ids):
+def create_series(session, owner_id, name, platform, post_ids):
     posts = session.query(Post).filter(Post.id.in_(post_ids)).all()
     start_date = min(p.scheduled_at for p in posts)
     s = Series(
         name=name,
         platform=platform,
         start_date=start_date,
-        on_failure=on_failure,
         owner_id=owner_id,
     )
     session.add(s)
@@ -84,18 +83,18 @@ def main():
 
     # ── Alice: Launch series + standalone posts showing constraints ──
 
-    # Series 1: Product Launch Week (Twitter, daily, pause on failure)
+    # Series 1: Product Launch Week (Twitter, daily)
     a_tw1 = create_post(session, alice.id, "Teaser: Something big is coming", "twitter", "scheduled", now + timedelta(days=2, hours=9))
     a_tw2 = create_post(session, alice.id, "Announcement: Introducing our new feature", "twitter", "scheduled", now + timedelta(days=3, hours=9))
     a_tw3 = create_post(session, alice.id, "Deep dive: How it works", "twitter", "scheduled", now + timedelta(days=4, hours=9))
     a_tw4 = create_post(session, alice.id, "User stories: Early adopter feedback", "twitter", "scheduled", now + timedelta(days=5, hours=9))
-    create_series(session, alice.id, "Product Launch Week", "twitter", "pause", [a_tw1.id, a_tw2.id, a_tw3.id, a_tw4.id])
+    create_series(session, alice.id, "Product Launch Week", "twitter", [a_tw1.id, a_tw2.id, a_tw3.id, a_tw4.id])
 
-    # Series 2: Instagram Tutorial (weekly, continue on failure)
+    # Series 2: Instagram Tutorial (weekly)
     a_ig1 = create_post(session, alice.id, "Tutorial Part 1: Getting Started", "instagram", "scheduled", now + timedelta(days=3, hours=10))
     a_ig2 = create_post(session, alice.id, "Tutorial Part 2: Advanced Tips", "instagram", "scheduled", now + timedelta(days=10, hours=10))
     a_ig3 = create_post(session, alice.id, "Tutorial Part 3: Pro Techniques", "instagram", "scheduled", now + timedelta(days=17, hours=10))
-    create_series(session, alice.id, "Instagram Tutorial Series", "instagram", "continue", [a_ig1.id, a_ig2.id, a_ig3.id])
+    create_series(session, alice.id, "Instagram Tutorial Series", "instagram", [a_ig1.id, a_ig2.id, a_ig3.id])
 
     # Standalone posts: spaced 15+ min apart on same platform (constraint-compliant)
     create_post(session, alice.id, "Quick tip: Engagement strategies", "twitter", "scheduled", now + timedelta(days=6, hours=9))
@@ -121,7 +120,7 @@ def main():
     b_yt1 = create_post(session, bob.id, "Episode 1: Getting Started with Woodworking", "youtube", "scheduled", now + timedelta(days=1, hours=12))
     b_yt2 = create_post(session, bob.id, "Episode 2: Essential Tools Guide", "youtube", "scheduled", now + timedelta(days=8, hours=12))
     b_yt3 = create_post(session, bob.id, "Episode 3: Your First Project", "youtube", "scheduled", now + timedelta(days=15, hours=12))
-    create_series(session, bob.id, "Woodworking for Beginners", "youtube", "continue", [b_yt1.id, b_yt2.id, b_yt3.id])
+    create_series(session, bob.id, "Woodworking for Beginners", "youtube", [b_yt1.id, b_yt2.id, b_yt3.id])
 
     # Standalone scheduled posts on various platforms
     create_post(session, bob.id, "Workshop tour timelapse", "tiktok", "scheduled", now + timedelta(days=2, hours=18))
@@ -158,11 +157,11 @@ def main():
         charlie_tw_posts.append(p)
 
     # Series from first 5 posts
-    create_series(session, charlie.id, "Building in Public", "twitter", "pause",
+    create_series(session, charlie.id, "Building in Public", "twitter",
                   [p.id for p in charlie_tw_posts[6:11]])  # the "building in public" updates
 
     # Series from tips
-    create_series(session, charlie.id, "Dev Tips Collection", "twitter", "continue",
+    create_series(session, charlie.id, "Dev Tips Collection", "twitter",
                   [p.id for p in charlie_tw_posts[11:14]])  # the tip posts
 
     # Some LinkedIn posts for variety

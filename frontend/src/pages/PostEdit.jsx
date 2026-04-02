@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import { postsApi } from "../api/client";
+import { postsApi, seriesApi } from "../api/client";
 
 const PLATFORMS = ["youtube", "instagram", "twitter", "tiktok", "linkedin"];
 const STATUSES = ["draft", "scheduled", "published", "failed"];
@@ -16,6 +16,8 @@ export default function PostEdit() {
   const [loading, setLoading] = useState(!isNew);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [seriesInfo, setSeriesInfo] = useState(null); // { start_date, platform }
+  const [dateWarning, setDateWarning] = useState("");
   const [form, setForm] = useState({
     title: "",
     platform: "youtube",
@@ -27,7 +29,7 @@ export default function PostEdit() {
     if (isNew) return;
     postsApi
       .get(id)
-      .then((p) => {
+      .then(async (p) => {
         setForm({
           title: p.title,
           platform: p.platform,
@@ -36,6 +38,13 @@ export default function PostEdit() {
             : "",
           status: p.status,
         });
+        if (p.series_id) {
+          const series = await seriesApi.get(p.series_id);
+          setSeriesInfo({
+            start_date: new Date(series.start_date).toISOString().slice(0, 16),
+            platform: series.platform,
+          });
+        }
       })
       .catch(() => setError("Post not found"))
       .finally(() => setLoading(false));
@@ -44,6 +53,17 @@ export default function PostEdit() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    // Validate series start_date constraint client-side
+    if (seriesInfo && form.scheduled_at) {
+      const selected = new Date(form.scheduled_at);
+      const startDate = new Date(seriesInfo.start_date);
+      if (selected < startDate) {
+        setError("Scheduled time cannot be before the series start date");
+        return;
+      }
+    }
+
     setSaving(true);
     const payload = {
       title: form.title,
@@ -68,6 +88,9 @@ export default function PostEdit() {
 
   if (loading) return <div className="loading">Loading…</div>;
 
+  const inSeries = !!seriesInfo;
+  const allowedStatuses = inSeries ? ["scheduled", "published"] : STATUSES;
+
   return (
     <div className="post-edit-page">
       <div className="page-header">
@@ -76,6 +99,11 @@ export default function PostEdit() {
       </div>
       <form onSubmit={handleSubmit} className="post-form">
         {error && <div className="error">{error}</div>}
+        {inSeries && (
+          <p className="series-notice">
+            This post belongs to a series. Platform is locked and scheduling is limited to after the series start date.
+          </p>
+        )}
         <label>
           Title
           <input
@@ -91,6 +119,7 @@ export default function PostEdit() {
           <select
             value={form.platform}
             onChange={(e) => setForm((f) => ({ ...f, platform: e.target.value }))}
+            disabled={inSeries}
           >
             {PLATFORMS.map((pl) => (
               <option key={pl} value={pl}>{pl}</option>
@@ -98,12 +127,23 @@ export default function PostEdit() {
           </select>
         </label>
         <label>
-          Scheduled at (optional)
+          Scheduled at {inSeries ? "(after series start date)" : "(optional)"}
           <input
             type="datetime-local"
             value={form.scheduled_at}
-            onChange={(e) => setForm((f) => ({ ...f, scheduled_at: e.target.value }))}
+            onChange={(e) => {
+              let value = e.target.value;
+              if (inSeries && value && value < seriesInfo.start_date) {
+                value = seriesInfo.start_date;
+                setDateWarning("⚠ Time adjusted to series start date — the earliest allowed time.");
+              } else {
+                setDateWarning("");
+              }
+              setForm((f) => ({ ...f, scheduled_at: value }));
+            }}
+            min={inSeries ? seriesInfo.start_date : undefined}
           />
+          {dateWarning && <span className="date-warning">{dateWarning}</span>}
         </label>
         <label>
           Status
@@ -111,7 +151,7 @@ export default function PostEdit() {
             value={form.status}
             onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
           >
-            {STATUSES.map((s) => (
+            {allowedStatuses.map((s) => (
               <option key={s} value={s}>{s}</option>
             ))}
           </select>

@@ -8,7 +8,6 @@ export default function SeriesCreate() {
   const [form, setForm] = useState({
     name: "",
     platform: "twitter",
-    on_failure: "continue",
   });
   const [existingPosts, setExistingPosts] = useState([]);
   const [selectedPostIds, setSelectedPostIds] = useState(new Set());
@@ -62,7 +61,6 @@ export default function SeriesCreate() {
       await seriesApi.create({
         name: form.name,
         platform: form.platform,
-        on_failure: form.on_failure,
         existing_post_ids: [...selectedPostIds],
       });
       navigate("/series");
@@ -103,17 +101,6 @@ export default function SeriesCreate() {
             <option value="tiktok">TikTok</option>
             <option value="linkedin">LinkedIn</option>
           </select>
-        </label>
-
-        <label className="toggle-label">
-          <input
-            type="checkbox"
-            checked={form.on_failure === "pause"}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, on_failure: e.target.checked ? "pause" : "continue" }))
-            }
-          />
-          Pause on failure
         </label>
 
         <div className="series-posts-section">

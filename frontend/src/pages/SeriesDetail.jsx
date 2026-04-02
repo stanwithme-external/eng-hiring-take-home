@@ -35,8 +35,7 @@ export default function SeriesDetail() {
       <p style={{ color: "#6b7280", marginTop: 0 }}>
         <span className="platform">{series.platform}</span> &middot;{" "}
         Starts {format(new Date(series.start_date), "MMM d, yyyy HH:mm")} &middot;{" "}
-        {series.post_count} posts &middot;{" "}
-        On failure: <strong>{series.on_failure}</strong>
+        {series.post_count} posts
       </p>
       <div className="table-wrap">
         <table className="posts-table">

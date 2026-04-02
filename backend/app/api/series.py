@@ -58,7 +58,6 @@ async def create_series(
         name=data.name,
         platform=data.platform,
         start_date=start_date,
-        on_failure=data.on_failure,
         owner_id=user_id,
     )
     db.add(series)
@@ -82,7 +81,6 @@ async def create_series(
         name=series.name,
         platform=series.platform,
         start_date=series.start_date,
-        on_failure=series.on_failure,
         owner_id=series.owner_id,
         created_at=series.created_at,
         post_count=len(series.posts),
@@ -116,7 +114,6 @@ async def list_series(
             name=s.name,
             platform=s.platform,
             start_date=s.start_date,
-            on_failure=s.on_failure,
             owner_id=s.owner_id,
             created_at=s.created_at,
             post_count=count,
@@ -144,7 +141,6 @@ async def get_series(
         name=series.name,
         platform=series.platform,
         start_date=series.start_date,
-        on_failure=series.on_failure,
         owner_id=series.owner_id,
         created_at=series.created_at,
         post_count=len(series.posts),
