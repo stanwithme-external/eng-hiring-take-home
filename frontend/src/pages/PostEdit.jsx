@@ -89,7 +89,7 @@ export default function PostEdit() {
   if (loading) return <div className="loading">Loading…</div>;
 
   const inSeries = !!seriesInfo;
-  const allowedStatuses = inSeries ? ["scheduled", "published"] : STATUSES;
+  const allowedStatuses = inSeries ? ["scheduled", "published", "failed"] : STATUSES;
 
   return (
     <div className="post-edit-page">

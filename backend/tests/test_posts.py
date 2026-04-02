@@ -207,21 +207,25 @@ async def test_series_post_cannot_change_platform(client: AsyncClient, auth_head
 async def test_series_post_status_transitions(client: AsyncClient, auth_headers: dict):
     post_id, _ = await make_series_post(client, auth_headers)
 
-    # Can't go to draft or failed
-    for status in ("draft", "failed"):
-        r = await client.patch(
-            f"/api/posts/{post_id}", headers=auth_headers,
-            json={"status": status},
-        )
-        assert r.status_code == 422
-
-    # Can go to published
+    # Can't go to draft
     r = await client.patch(
         f"/api/posts/{post_id}", headers=auth_headers,
-        json={"status": "published"},
+        json={"status": "draft"},
     )
-    assert r.status_code == 200
-    assert r.json()["status"] == "published"
+    assert r.status_code == 422
+
+    # Can go to published or failed
+    for s in ("published", "failed"):
+        await client.patch(
+            f"/api/posts/{post_id}", headers=auth_headers,
+            json={"status": "scheduled"},
+        )
+        r = await client.patch(
+            f"/api/posts/{post_id}", headers=auth_headers,
+            json={"status": s},
+        )
+        assert r.status_code == 200
+        assert r.json()["status"] == s
 
 
 @pytest.mark.asyncio

@@ -107,8 +107,8 @@ async def update_post(
     if post.series_id:
         if "platform" in updates and updates["platform"] != post.platform:
             raise HTTPException(status_code=422, detail="Cannot change platform of a post in a series")
-        if "status" in updates and updates["status"] not in ("scheduled", "published"):
-            raise HTTPException(status_code=422, detail="Series post status can only be: scheduled, published")
+        if "status" in updates and updates["status"] not in ("scheduled", "published", "failed"):
+            raise HTTPException(status_code=422, detail="Series post status can only be: scheduled, published, failed")
         if "scheduled_at" in updates:
             series = (await db.execute(select(Series).where(Series.id == post.series_id))).scalar_one()
             new_time = _ensure_utc(updates["scheduled_at"])
