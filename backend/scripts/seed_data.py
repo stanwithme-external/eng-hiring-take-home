@@ -86,31 +86,29 @@ def main():
             session.add(post)
     session.commit()
 
-    # Create sample series for Alice using her scheduled twitter/instagram posts
-    alice = users[0]
-    for platform, series_name in [("twitter", "Launch Week"), ("instagram", "Tutorial Series")]:
+    # Create dedicated series posts and series for each user
+    alice, bob, charlie = users
+
+    def add_series(owner, name, platform, titles_and_offsets):
+        """Create scheduled posts and group them into a series."""
         existing = session.query(Series).filter(
-            Series.name == series_name, Series.owner_id == alice.id
+            Series.name == name, Series.owner_id == owner.id
         ).first()
         if existing:
-            continue
-        posts = (
-            session.query(Post)
-            .filter(Post.owner_id == alice.id, Post.platform == platform,
-                    Post.status == "scheduled", Post.series_id.is_(None))
-            .order_by(Post.scheduled_at)
-            .limit(3)
-            .all()
-        )
-        if len(posts) < 2:
-            continue
+            return
+        posts = []
+        for title, day_offset in titles_and_offsets:
+            p = Post(
+                title=title, platform=platform, status="scheduled",
+                scheduled_at=(now + timedelta(days=day_offset, hours=10)).replace(minute=0, second=0, microsecond=0),
+                owner_id=owner.id,
+            )
+            session.add(p)
+            session.commit()
+            session.refresh(p)
+            posts.append(p)
         start_date = min(p.scheduled_at for p in posts)
-        s = Series(
-            name=series_name,
-            platform=platform,
-            start_date=start_date,
-            owner_id=alice.id,
-        )
+        s = Series(name=name, platform=platform, start_date=start_date, owner_id=owner.id)
         session.add(s)
         session.commit()
         session.refresh(s)
@@ -118,7 +116,33 @@ def main():
             p.series_id = s.id
         session.commit()
 
-    session.commit()
+    # Alice: Twitter launch week (daily) + Instagram tutorial (weekly)
+    add_series(alice, "Product Launch Week", "twitter", [
+        ("Teaser: Something big is coming", 2),
+        ("Announcement: Introducing our new feature", 3),
+        ("Deep dive: How it works", 4),
+        ("User stories: Early adopter feedback", 5),
+    ])
+    add_series(alice, "Instagram Tutorial Series", "instagram", [
+        ("Tutorial Part 1: Getting Started", 3),
+        ("Tutorial Part 2: Advanced Tips", 10),
+        ("Tutorial Part 3: Pro Techniques", 17),
+    ])
+
+    # Bob: YouTube weekly series
+    add_series(bob, "Woodworking for Beginners", "youtube", [
+        ("Episode 1: Getting Started", 1),
+        ("Episode 2: Essential Tools", 8),
+        ("Episode 3: Your First Project", 15),
+    ])
+
+    # Charlie: LinkedIn thought leadership
+    add_series(charlie, "Career Advice Series", "linkedin", [
+        ("Breaking into tech", 2),
+        ("Negotiating your first offer", 5),
+        ("Growing as a senior engineer", 8),
+        ("Making the leap to management", 11),
+    ])
     print(f"Seeded {len(users)} users and posts into {DB_PATH}")
     print("Login with: alice@example.com / password123 (or bob@example.com, charlie@example.com)")
     session.close()
