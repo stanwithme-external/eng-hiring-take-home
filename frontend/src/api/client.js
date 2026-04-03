@@ -49,6 +49,8 @@ export const seriesApi = {
   get: (id) => api(`/series/${id}`),
   create: (data) =>
     api("/series", { method: "POST", body: JSON.stringify(data) }),
+  update: (id, data) =>
+    api(`/series/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
   delete: (id) => api(`/series/${id}`, { method: "DELETE" }),
 };
 

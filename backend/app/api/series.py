@@ -9,7 +9,7 @@ from app.api.deps import get_current_user_id
 from app.core.database import get_db
 from app.models.post import Post
 from app.models.series import Series
-from app.schemas.series import SeriesCreate, SeriesResponse, SeriesDetailResponse
+from app.schemas.series import SeriesCreate, SeriesUpdate, SeriesResponse, SeriesDetailResponse
 
 router = APIRouter(prefix="/series", tags=["series"])
 
@@ -136,6 +136,37 @@ async def get_series(
     series = result.scalar_one_or_none()
     if not series:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Series not found")
+    return SeriesDetailResponse(
+        id=series.id,
+        name=series.name,
+        platform=series.platform,
+        start_date=series.start_date,
+        owner_id=series.owner_id,
+        created_at=series.created_at,
+        post_count=len(series.posts),
+        posts=series.posts,
+    )
+
+
+@router.patch("/{series_id}", response_model=SeriesDetailResponse)
+async def update_series(
+    series_id: int,
+    data: SeriesUpdate,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    user_id: Annotated[int, Depends(get_current_user_id)],
+):
+    result = await db.execute(
+        select(Series)
+        .options(selectinload(Series.posts))
+        .where(Series.id == series_id, Series.owner_id == user_id)
+    )
+    series = result.scalar_one_or_none()
+    if not series:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Series not found")
+    if data.name is not None:
+        series.name = data.name
+    await db.commit()
+    await db.refresh(series)
     return SeriesDetailResponse(
         id=series.id,
         name=series.name,

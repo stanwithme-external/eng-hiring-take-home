@@ -12,6 +12,10 @@ class SeriesCreate(BaseModel):
     existing_post_ids: list[int]
 
 
+class SeriesUpdate(BaseModel):
+    name: Optional[str] = None
+
+
 class SeriesResponse(BaseModel):
     id: int
     name: str

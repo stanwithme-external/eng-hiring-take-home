@@ -443,3 +443,13 @@ a:hover {
   border-radius: 6px;
   font-size: 0.875rem;
 }
+
+.series-name-input {
+  font-size: 1.5rem;
+  font-weight: 700;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  width: 100%;
+  max-width: 400px;
+}

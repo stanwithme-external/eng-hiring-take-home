@@ -8,6 +8,8 @@ export default function SeriesDetail() {
   const navigate = useNavigate();
   const [series, setSeries] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState(false);
+  const [editName, setEditName] = useState("");
 
   useEffect(() => {
     seriesApi
@@ -29,7 +31,30 @@ export default function SeriesDetail() {
   return (
     <div className="posts-list-page">
       <div className="page-header">
-        <h1>{series.name}</h1>
+        {editing ? (
+          <input
+            type="text"
+            value={editName}
+            onChange={(e) => setEditName(e.target.value)}
+            onBlur={async () => {
+              if (editName.trim() && editName !== series.name) {
+                const updated = await seriesApi.update(id, { name: editName.trim() });
+                setSeries(updated);
+              }
+              setEditing(false);
+            }}
+            onKeyDown={async (e) => {
+              if (e.key === "Enter") e.target.blur();
+              if (e.key === "Escape") setEditing(false);
+            }}
+            autoFocus
+            className="series-name-input"
+          />
+        ) : (
+          <h1 onClick={() => { setEditName(series.name); setEditing(true); }} style={{ cursor: "pointer" }} title="Click to rename">
+            {series.name}
+          </h1>
+        )}
         <button className="btn" onClick={handleDelete}>Delete series</button>
       </div>
       <p style={{ color: "#6b7280", marginTop: 0 }}>

@@ -191,3 +191,26 @@ async def test_empty_series_rejected(client: AsyncClient, auth_headers: dict):
         json={"name": "Empty", "platform": "twitter", "existing_post_ids": []},
     )
     assert r.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_rename_series(client: AsyncClient, auth_headers: dict):
+    post_id = await create_scheduled_post(client, auth_headers, "P1", "twitter", future())
+    create = await client.post(
+        "/api/series",
+        headers=auth_headers,
+        json={"name": "Old Name", "platform": "twitter", "existing_post_ids": [post_id]},
+    )
+    series_id = create.json()["id"]
+
+    r = await client.patch(
+        f"/api/series/{series_id}",
+        headers=auth_headers,
+        json={"name": "New Name"},
+    )
+    assert r.status_code == 200
+    assert r.json()["name"] == "New Name"
+
+    # Verify it persisted
+    r = await client.get(f"/api/series/{series_id}", headers=auth_headers)
+    assert r.json()["name"] == "New Name"
