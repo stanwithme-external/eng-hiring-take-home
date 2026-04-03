@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { seriesApi } from "../api/client";
+import { seriesApi, postsApi } from "../api/client";
 import { format } from "date-fns";
 
 export default function SeriesDetail() {
@@ -23,6 +23,18 @@ export default function SeriesDetail() {
     if (!window.confirm("Delete this series? Posts will be kept as standalone.")) return;
     await seriesApi.delete(id);
     navigate("/series");
+  };
+
+  const handleDeletePost = async (post) => {
+    if (!window.confirm(`Delete "${post.title}"?`)) return;
+    await postsApi.delete(post.id);
+    // If that was the last post, the series is auto-deleted
+    if (series.posts.length <= 1) {
+      navigate("/series");
+    } else {
+      const updated = await seriesApi.get(id);
+      setSeries(updated);
+    }
   };
 
   if (loading) return <div className="loading">Loading series…</div>;
@@ -84,6 +96,7 @@ export default function SeriesDetail() {
                 <td><span className={`status status-${p.status}`}>{p.status}</span></td>
                 <td>
                   <Link to={`/posts/${p.id}/edit`} className="btn small">Edit</Link>
+                  <button className="btn small" onClick={() => handleDeletePost(p)} style={{ marginLeft: "0.5rem" }}>Delete</button>
                 </td>
               </tr>
             ))}

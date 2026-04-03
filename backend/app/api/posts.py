@@ -2,7 +2,7 @@ from datetime import timezone
 from typing import Annotated, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status, Query
-from sqlalchemy import select
+from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user_id
@@ -140,5 +140,16 @@ async def delete_post(
     post = result.scalar_one_or_none()
     if not post:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
+    series_id = post.series_id
     await db.delete(post)
+    await db.flush()
+    # Auto-delete series if this was the last post
+    if series_id:
+        remaining = (await db.execute(
+            select(func.count(Post.id)).where(Post.series_id == series_id)
+        )).scalar()
+        if remaining == 0:
+            series = (await db.execute(select(Series).where(Series.id == series_id))).scalar_one_or_none()
+            if series:
+                await db.delete(series)
     await db.commit()

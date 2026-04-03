@@ -30,6 +30,15 @@ export default function PostsList() {
     return () => { cancelled = true; };
   }, [filter.status, filter.platform]);
 
+  const handleDelete = async (post) => {
+    const msg = post.series_id
+      ? `Delete "${post.title}"? This post belongs to a series.`
+      : `Delete "${post.title}"?`;
+    if (!window.confirm(msg)) return;
+    await postsApi.delete(post.id);
+    setPosts((prev) => prev.filter((p) => p.id !== post.id));
+  };
+
   if (loading) return <div className="loading">Loading posts…</div>;
 
   return (
@@ -96,6 +105,7 @@ export default function PostsList() {
                   <td><span className={`status status-${p.status}`}>{p.status}</span></td>
                   <td>
                     <Link to={`/posts/${p.id}/edit`} className="btn small">Edit</Link>
+                    <button className="btn small" onClick={() => handleDelete(p)} style={{ marginLeft: "0.5rem" }}>Delete</button>
                   </td>
                 </tr>
               ))

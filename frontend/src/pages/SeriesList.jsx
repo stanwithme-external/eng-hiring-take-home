@@ -25,7 +25,7 @@ export default function SeriesList() {
   }, [filter.platform]);
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Delete this series and all its posts?")) return;
+    if (!window.confirm("Delete this series? Posts will be kept as standalone.")) return;
     try {
       await seriesApi.delete(id);
       setSeriesList((prev) => prev.filter((s) => s.id !== id));

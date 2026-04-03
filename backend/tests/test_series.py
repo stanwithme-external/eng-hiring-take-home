@@ -214,3 +214,62 @@ async def test_rename_series(client: AsyncClient, auth_headers: dict):
     # Verify it persisted
     r = await client.get(f"/api/series/{series_id}", headers=auth_headers)
     assert r.json()["name"] == "New Name"
+
+
+@pytest.mark.asyncio
+async def test_reject_duplicate_series_name(client: AsyncClient, auth_headers: dict):
+    id1 = await create_scheduled_post(client, auth_headers, "P1", "twitter", future(0))
+    id2 = await create_scheduled_post(client, auth_headers, "P2", "twitter", future(1440))
+    await client.post(
+        "/api/series",
+        headers=auth_headers,
+        json={"name": "My Series", "platform": "twitter", "existing_post_ids": [id1]},
+    )
+    r = await client.post(
+        "/api/series",
+        headers=auth_headers,
+        json={"name": "My Series", "platform": "twitter", "existing_post_ids": [id2]},
+    )
+    assert r.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_reject_empty_name_on_rename(client: AsyncClient, auth_headers: dict):
+    post_id = await create_scheduled_post(client, auth_headers, "P1", "twitter", future())
+    create = await client.post(
+        "/api/series",
+        headers=auth_headers,
+        json={"name": "Valid Name", "platform": "twitter", "existing_post_ids": [post_id]},
+    )
+    series_id = create.json()["id"]
+
+    r = await client.patch(
+        f"/api/series/{series_id}",
+        headers=auth_headers,
+        json={"name": "   "},
+    )
+    assert r.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_reject_duplicate_name_on_rename(client: AsyncClient, auth_headers: dict):
+    id1 = await create_scheduled_post(client, auth_headers, "P1", "twitter", future(0))
+    id2 = await create_scheduled_post(client, auth_headers, "P2", "twitter", future(1440))
+    await client.post(
+        "/api/series",
+        headers=auth_headers,
+        json={"name": "Series A", "platform": "twitter", "existing_post_ids": [id1]},
+    )
+    create = await client.post(
+        "/api/series",
+        headers=auth_headers,
+        json={"name": "Series B", "platform": "twitter", "existing_post_ids": [id2]},
+    )
+    series_b_id = create.json()["id"]
+
+    r = await client.patch(
+        f"/api/series/{series_b_id}",
+        headers=auth_headers,
+        json={"name": "Series A"},
+    )
+    assert r.status_code == 409

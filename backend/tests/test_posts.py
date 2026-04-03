@@ -252,3 +252,15 @@ async def test_series_post_cannot_reschedule_before_start_date(client: AsyncClie
         json={"scheduled_at": future(2880)},
     )
     assert r.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_deleting_last_post_auto_deletes_series(client: AsyncClient, auth_headers: dict):
+    post_id, series_id = await make_series_post(client, auth_headers)
+
+    r = await client.delete(f"/api/posts/{post_id}", headers=auth_headers)
+    assert r.status_code == 204
+
+    # Series should be auto-deleted
+    r = await client.get(f"/api/series/{series_id}", headers=auth_headers)
+    assert r.status_code == 404

@@ -22,6 +22,14 @@ async def create_series(
 ):
     if not data.existing_post_ids:
         raise HTTPException(status_code=422, detail="Series must have at least one post")
+    if not data.name or not data.name.strip():
+        raise HTTPException(status_code=422, detail="Series name cannot be empty")
+    # Check for duplicate name
+    existing = await db.execute(
+        select(Series).where(Series.owner_id == user_id, Series.name == data.name.strip())
+    )
+    if existing.scalar_one_or_none():
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A series with this name already exists")
 
     # Validate and fetch existing posts
     result = await db.execute(
@@ -164,7 +172,17 @@ async def update_series(
     if not series:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Series not found")
     if data.name is not None:
-        series.name = data.name
+        if not data.name.strip():
+            raise HTTPException(status_code=422, detail="Series name cannot be empty")
+        # Check for duplicate name
+        existing = await db.execute(
+            select(Series).where(
+                Series.owner_id == user_id, Series.name == data.name.strip(), Series.id != series_id
+            )
+        )
+        if existing.scalar_one_or_none():
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="A series with this name already exists")
+        series.name = data.name.strip()
     await db.commit()
     await db.refresh(series)
     return SeriesDetailResponse(
