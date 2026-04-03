@@ -18,6 +18,7 @@ export default function PostEdit() {
   const [error, setError] = useState("");
   const [seriesInfo, setSeriesInfo] = useState(null); // { start_date, platform }
   const [dateWarning, setDateWarning] = useState("");
+  const [platformPosts, setPlatformPosts] = useState([]); // other posts on same platform
   const [form, setForm] = useState({
     title: "",
     platform: "youtube",
@@ -33,15 +34,13 @@ export default function PostEdit() {
         setForm({
           title: p.title,
           platform: p.platform,
-          scheduled_at: p.scheduled_at
-            ? new Date(p.scheduled_at).toISOString().slice(0, 16)
-            : "",
+          scheduled_at: p.scheduled_at ? p.scheduled_at.slice(0, 16) : "",
           status: p.status,
         });
         if (p.series_id) {
           const series = await seriesApi.get(p.series_id);
           setSeriesInfo({
-            start_date: new Date(series.start_date).toISOString().slice(0, 16),
+            start_date: series.start_date.slice(0, 16),
             platform: series.platform,
           });
         }
@@ -50,9 +49,33 @@ export default function PostEdit() {
       .finally(() => setLoading(false));
   }, [id, isNew]);
 
+  // Fetch other posts on the same platform for 15-min gap validation
+  useEffect(() => {
+    let cancelled = false;
+    postsApi.list({ platform: form.platform }).then((posts) => {
+      if (!cancelled) {
+        // Exclude the current post being edited
+        setPlatformPosts(posts.filter((p) => p.id !== Number(id) && p.scheduled_at));
+      }
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [form.platform, id]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    // Validate 15-minute platform gap client-side
+    if (form.scheduled_at) {
+      const selected = new Date(form.scheduled_at);
+      for (const p of platformPosts) {
+        const diff = Math.abs(selected - new Date(p.scheduled_at)) / 60000;
+        if (diff < 15) {
+          setError(`Scheduled time is within 15 minutes of "${p.title}" — posts on the same platform must be at least 15 minutes apart.`);
+          return;
+        }
+      }
+    }
 
     // Validate series start_date constraint client-side
     if (seriesInfo && form.scheduled_at) {
@@ -69,7 +92,7 @@ export default function PostEdit() {
       title: form.title,
       platform: form.platform,
       status: form.status,
-      scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null,
+      scheduled_at: form.scheduled_at || null,
     };
     try {
       if (isNew) {
