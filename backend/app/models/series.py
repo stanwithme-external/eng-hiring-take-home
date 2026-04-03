@@ -16,4 +16,4 @@ class Series(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now())
 
     owner = relationship("User", back_populates="series")
-    posts = relationship("Post", back_populates="series", cascade="all, delete-orphan")
+    posts = relationship("Post", back_populates="series")

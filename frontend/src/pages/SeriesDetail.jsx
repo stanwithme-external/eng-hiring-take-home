@@ -18,7 +18,7 @@ export default function SeriesDetail() {
   }, [id]);
 
   const handleDelete = async () => {
-    if (!window.confirm("Delete this series and all its posts?")) return;
+    if (!window.confirm("Delete this series? Posts will be kept as standalone.")) return;
     await seriesApi.delete(id);
     navigate("/series");
   };

@@ -160,4 +160,7 @@ async def delete_series(
     series = result.scalar_one_or_none()
     if not series:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Series not found")
+    # Detach posts so they become standalone
+    for post in (await db.execute(select(Post).where(Post.series_id == series_id))).scalars():
+        post.series_id = None
     await db.delete(series)

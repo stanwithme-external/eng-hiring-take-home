@@ -156,8 +156,8 @@ async def test_get_series(client: AsyncClient, auth_headers: dict):
 
 
 @pytest.mark.asyncio
-async def test_delete_series_cascades(client: AsyncClient, auth_headers: dict):
-    post_id = await create_scheduled_post(client, auth_headers, "Gone", "linkedin", future())
+async def test_delete_series_detaches_posts(client: AsyncClient, auth_headers: dict):
+    post_id = await create_scheduled_post(client, auth_headers, "Kept", "linkedin", future())
     create = await client.post(
         "/api/series",
         headers=auth_headers,
@@ -171,8 +171,10 @@ async def test_delete_series_cascades(client: AsyncClient, auth_headers: dict):
     r = await client.get(f"/api/series/{series_id}", headers=auth_headers)
     assert r.status_code == 404
 
+    # Post should still exist, now detached from series
     r = await client.get(f"/api/posts/{post_id}", headers=auth_headers)
-    assert r.status_code == 404
+    assert r.status_code == 200
+    assert r.json()["series_id"] is None
 
 
 @pytest.mark.asyncio

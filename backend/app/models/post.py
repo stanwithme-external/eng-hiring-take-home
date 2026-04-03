@@ -22,7 +22,7 @@ class Post(Base):
     scheduled_at = Column(DateTime(timezone=True), nullable=True)
     status = Column(String(32), default=PostStatus.DRAFT.value, nullable=False)
     owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
-    series_id = Column(Integer, ForeignKey("series.id", ondelete="CASCADE"), nullable=True)
+    series_id = Column(Integer, ForeignKey("series.id", ondelete="SET NULL"), nullable=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
