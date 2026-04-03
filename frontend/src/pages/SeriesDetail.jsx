@@ -19,7 +19,7 @@ export default function SeriesDetail() {
       .then(setSeries)
       .catch(() => {})
       .finally(() => setLoading(false));
-    seriesApi.list().then((list) => setAllSeriesNames(list.map((s) => s.name))).catch(() => {});
+    seriesApi.list().then((list) => setAllSeriesNames(list)).catch(() => {});
   }, [id]);
 
   const handleDelete = async () => {
@@ -54,8 +54,8 @@ export default function SeriesDetail() {
               onChange={(e) => {
                 setEditName(e.target.value);
                 const trimmed = e.target.value.trim();
-                if (trimmed && trimmed !== series.name && allSeriesNames.includes(trimmed)) {
-                  setNameError("A series with this name already exists");
+                if (trimmed && trimmed !== series.name && allSeriesNames.some((s) => s.name === trimmed && s.platform === series.platform && s.id !== series.id)) {
+                  setNameError("A series with this name already exists on this platform");
                 } else {
                   setNameError("");
                 }
@@ -64,7 +64,7 @@ export default function SeriesDetail() {
                 if (editName.trim() && editName.trim() !== series.name && !nameError) {
                   const updated = await seriesApi.update(id, { name: editName.trim() });
                   setSeries(updated);
-                  setAllSeriesNames((prev) => prev.map((n) => n === series.name ? editName.trim() : n));
+                  setAllSeriesNames((prev) => prev.map((s) => s.id === series.id ? { ...s, name: editName.trim() } : s));
                 }
                 setEditing(false);
                 setNameError("");

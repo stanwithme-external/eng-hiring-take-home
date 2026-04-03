@@ -217,7 +217,7 @@ async def test_rename_series(client: AsyncClient, auth_headers: dict):
 
 
 @pytest.mark.asyncio
-async def test_reject_duplicate_series_name(client: AsyncClient, auth_headers: dict):
+async def test_reject_duplicate_series_name_same_platform(client: AsyncClient, auth_headers: dict):
     id1 = await create_scheduled_post(client, auth_headers, "P1", "twitter", future(0))
     id2 = await create_scheduled_post(client, auth_headers, "P2", "twitter", future(1440))
     await client.post(
@@ -231,6 +231,23 @@ async def test_reject_duplicate_series_name(client: AsyncClient, auth_headers: d
         json={"name": "My Series", "platform": "twitter", "existing_post_ids": [id2]},
     )
     assert r.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_allow_duplicate_series_name_different_platform(client: AsyncClient, auth_headers: dict):
+    id1 = await create_scheduled_post(client, auth_headers, "P1", "twitter", future(0))
+    id2 = await create_scheduled_post(client, auth_headers, "P2", "instagram", future(1440))
+    await client.post(
+        "/api/series",
+        headers=auth_headers,
+        json={"name": "My Series", "platform": "twitter", "existing_post_ids": [id1]},
+    )
+    r = await client.post(
+        "/api/series",
+        headers=auth_headers,
+        json={"name": "My Series", "platform": "instagram", "existing_post_ids": [id2]},
+    )
+    assert r.status_code == 201
 
 
 @pytest.mark.asyncio
