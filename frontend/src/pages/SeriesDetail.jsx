@@ -10,6 +10,8 @@ export default function SeriesDetail() {
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(false);
   const [editName, setEditName] = useState("");
+  const [allSeriesNames, setAllSeriesNames] = useState([]);
+  const [nameError, setNameError] = useState("");
 
   useEffect(() => {
     seriesApi
@@ -17,6 +19,7 @@ export default function SeriesDetail() {
       .then(setSeries)
       .catch(() => {})
       .finally(() => setLoading(false));
+    seriesApi.list().then((list) => setAllSeriesNames(list.map((s) => s.name))).catch(() => {});
   }, [id]);
 
   const handleDelete = async () => {
@@ -44,24 +47,37 @@ export default function SeriesDetail() {
     <div className="posts-list-page">
       <div className="page-header">
         {editing ? (
-          <input
-            type="text"
-            value={editName}
-            onChange={(e) => setEditName(e.target.value)}
-            onBlur={async () => {
-              if (editName.trim() && editName !== series.name) {
-                const updated = await seriesApi.update(id, { name: editName.trim() });
-                setSeries(updated);
-              }
-              setEditing(false);
-            }}
-            onKeyDown={async (e) => {
-              if (e.key === "Enter") e.target.blur();
-              if (e.key === "Escape") setEditing(false);
-            }}
-            autoFocus
-            className="series-name-input"
-          />
+          <div>
+            <input
+              type="text"
+              value={editName}
+              onChange={(e) => {
+                setEditName(e.target.value);
+                const trimmed = e.target.value.trim();
+                if (trimmed && trimmed !== series.name && allSeriesNames.includes(trimmed)) {
+                  setNameError("A series with this name already exists");
+                } else {
+                  setNameError("");
+                }
+              }}
+              onBlur={async () => {
+                if (editName.trim() && editName.trim() !== series.name && !nameError) {
+                  const updated = await seriesApi.update(id, { name: editName.trim() });
+                  setSeries(updated);
+                  setAllSeriesNames((prev) => prev.map((n) => n === series.name ? editName.trim() : n));
+                }
+                setEditing(false);
+                setNameError("");
+              }}
+              onKeyDown={async (e) => {
+                if (e.key === "Enter" && !nameError) e.target.blur();
+                if (e.key === "Escape") { setEditing(false); setNameError(""); }
+              }}
+              autoFocus
+              className="series-name-input"
+            />
+            {nameError && <span className="date-warning">{nameError}</span>}
+          </div>
         ) : (
           <h1 onClick={() => { setEditName(series.name); setEditing(true); }} style={{ cursor: "pointer" }} title="Click to rename">
             {series.name}
