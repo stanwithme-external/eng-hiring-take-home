@@ -1,16 +1,10 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
 import { postsApi } from "../api/client";
-
-const PLATFORMS = ["youtube", "instagram", "twitter", "tiktok", "linkedin"];
-const STATUSES = ["draft", "scheduled", "published", "failed"];
+import PostFormFields from "../components/PostFormFields";
 
 export default function PostEdit() {
   const { id } = useParams();
-  // When creating a new post the route is `/posts/new`, which does not
-  // provide an `id` param. Treat both an absent `id` and the literal
-  // string "new" as the "new post" case so we don't call the detail
-  // endpoint with an invalid path parameter.
   const isNew = !id || id === "new";
   const navigate = useNavigate();
   const [loading, setLoading] = useState(!isNew);
@@ -31,8 +25,10 @@ export default function PostEdit() {
         setForm({
           title: p.title,
           platform: p.platform,
+          // Slice the raw ISO string instead of going through new Date(), which
+          // would treat a timezone-naive backend value as local time and shift it.
           scheduled_at: p.scheduled_at
-            ? new Date(p.scheduled_at).toISOString().slice(0, 16)
+            ? p.scheduled_at.replace(" ", "T").slice(0, 16)
             : "",
           status: p.status,
         });
@@ -40,6 +36,8 @@ export default function PostEdit() {
       .catch(() => setError("Post not found"))
       .finally(() => setLoading(false));
   }, [id, isNew]);
+
+  const handleChange = (field, value) => setForm((f) => ({ ...f, [field]: value }));
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -49,7 +47,7 @@ export default function PostEdit() {
       title: form.title,
       platform: form.platform,
       status: form.status,
-      scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null,
+      scheduled_at: form.scheduled_at ? new Date(form.scheduled_at + "Z").toISOString() : null,
     };
     try {
       if (isNew) {
@@ -72,56 +70,21 @@ export default function PostEdit() {
     <div className="post-edit-page">
       <div className="page-header">
         <h1>{isNew ? "New post" : "Edit post"}</h1>
-        <Link to="/" className="btn">Back to list</Link>
+        <Link to="/" className="btn">
+          Back to list
+        </Link>
       </div>
       <form onSubmit={handleSubmit} className="post-form">
         {error && <div className="error">{error}</div>}
-        <label>
-          Title
-          <input
-            type="text"
-            value={form.title}
-            onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-            required
-            placeholder="Post title"
-          />
-        </label>
-        <label>
-          Platform
-          <select
-            value={form.platform}
-            onChange={(e) => setForm((f) => ({ ...f, platform: e.target.value }))}
-          >
-            {PLATFORMS.map((pl) => (
-              <option key={pl} value={pl}>{pl}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Scheduled at (optional)
-          <input
-            type="datetime-local"
-            value={form.scheduled_at}
-            onChange={(e) => setForm((f) => ({ ...f, scheduled_at: e.target.value }))}
-          />
-        </label>
-        <label>
-          Status
-          <select
-            value={form.status}
-            onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
-          </select>
-        </label>
+        <PostFormFields form={form} onChange={handleChange} disabled={saving} />
         <div className="form-actions">
           <button type="submit" disabled={saving} className="btn primary">
             {saving ? "Saving…" : isNew ? "Create" : "Save"}
           </button>
           {!isNew && (
-            <Link to="/" className="btn">Cancel</Link>
+            <Link to="/" className="btn">
+              Cancel
+            </Link>
           )}
         </div>
       </form>

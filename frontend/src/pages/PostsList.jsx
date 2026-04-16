@@ -1,7 +1,20 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { postsApi } from "../api/client";
-import { format } from "date-fns";
+
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+/**
+ * Format a UTC ISO timestamp as "Apr 24, 2026 14:00 UTC".
+ * Parses the ISO string directly — never touches the Date constructor —
+ * so the output is always UTC regardless of the user's local timezone.
+ */
+function fmtUTC(iso) {
+  if (!iso) return "—";
+  const [datePart, timePart] = iso.split("T");
+  const [yr, mo, day] = datePart.split("-");
+  return `${MONTHS[+mo - 1]} ${+day}, ${yr} ${timePart.slice(0, 5)} UTC`;
+}
 
 export default function PostsList() {
   const [posts, setPosts] = useState([]);
@@ -62,7 +75,7 @@ export default function PostsList() {
             <tr>
               <th>Title</th>
               <th>Platform</th>
-              <th>Scheduled</th>
+              <th>Scheduled (UTC)</th>
               <th>Status</th>
               <th></th>
             </tr>
@@ -75,13 +88,16 @@ export default function PostsList() {
             ) : (
               posts.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.title}</td>
-                  <td><span className="platform">{p.platform}</span></td>
                   <td>
-                    {p.scheduled_at
-                      ? format(new Date(p.scheduled_at), "MMM d, yyyy HH:mm")
-                      : "—"}
+                    {p.title}
+                    {p.series && (
+                      <span className="series-badge">
+                        {p.series.series_title} · Step {p.series.step_number + 1}
+                      </span>
+                    )}
                   </td>
+                  <td><span className="platform">{p.platform}</span></td>
+                  <td>{fmtUTC(p.scheduled_at)}</td>
                   <td><span className={`status status-${p.status}`}>{p.status}</span></td>
                   <td>
                     <Link to={`/posts/${p.id}/edit`} className="btn small">Edit</Link>

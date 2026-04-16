@@ -22,11 +22,19 @@ class PostUpdate(BaseModel):
     status: Optional[str] = None
 
 
+class PostSeriesMembership(BaseModel):
+    """Minimal series info attached to a post so the UI can show series membership."""
+    series_id: int
+    series_title: str
+    step_number: int
+
+
 class PostResponse(PostBase):
     id: int
     owner_id: int
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+    series: Optional[PostSeriesMembership] = None
 
     class Config:
         from_attributes = True

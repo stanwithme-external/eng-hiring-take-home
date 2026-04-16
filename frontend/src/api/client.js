@@ -53,3 +53,9 @@ export const postsApi = {
     api(`/posts/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
   delete: (id) => api(`/posts/${id}`, { method: "DELETE" }),
 };
+
+export const seriesApi = {
+  getPresets: () => api("/series/presets"),
+  create: (data) => api("/series", { method: "POST", body: JSON.stringify(data) }),
+  list: () => api("/series"),
+};
