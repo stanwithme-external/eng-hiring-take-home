@@ -53,3 +53,7 @@ export const postsApi = {
     api(`/posts/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
   delete: (id) => api(`/posts/${id}`, { method: "DELETE" }),
 };
+
+export const seriesApi = {
+  list: () => api("/series"),
+}

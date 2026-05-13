@@ -196,6 +196,7 @@ a:hover {
 
 /* Posts list */
 .posts-list-page .page-header,
+.series-list-page .page-header,
 .post-edit-page .page-header,
 .calendar-page .page-header {
   display: flex;
@@ -230,19 +231,22 @@ a:hover {
   overflow: hidden;
 }
 
-.posts-table {
+.posts-table, .series-table {
   width: 100%;
   border-collapse: collapse;
 }
 
 .posts-table th,
-.posts-table td {
+.posts-table td,
+.series-table th,
+.series-table td {
   padding: 0.75rem 1rem;
   text-align: left;
   border-bottom: 1px solid #f3f4f6;
 }
 
-.posts-table th {
+.posts-table th,
+.series-table th {
   background: #f9fafb;
   font-weight: 600;
   font-size: 0.75rem;
@@ -250,7 +254,8 @@ a:hover {
   color: #6b7280;
 }
 
-.posts-table tbody tr:hover {
+.posts-table tbody tr:hover,
+.series-table tbody tr:hover {
   background: #f9fafb;
 }
 
