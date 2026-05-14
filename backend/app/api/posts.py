@@ -12,6 +12,7 @@ from app.models.post import Post
 from app.schemas.post import PostCreate, PostUpdate, PostResponse
 from app.schemas.schedule_payload import parse_schedule_payload, compute_post_scheduled_at
 from app.services.platform_spacing import assert_platform_schedule_allowed
+from app.services.series_posts import recompute_one_post_from_series
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
@@ -99,7 +100,7 @@ async def create_post(
     post = Post(
         title=data.title,
         platform=data.platform,
-        scheduled_at=data.scheduled_at, # TODO: this should be computed based on the series's schedule pattern
+        scheduled_at=scheduled_at,
         status=data.status,
         owner_id=user_id,
         series_id=data.series_id,
@@ -135,8 +136,34 @@ async def update_post(
     post = result.scalar_one_or_none()
     if not post:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Post not found")
+    
+    updates = data.model_dump(exclude_unset=True)
+    if updates.get("series_id") is None and "series_id" in updates:
+        updates["series_position"] = None
+    if "series_id" in updates and updates["series_id"] is not None:
+        await _get_owned_series(db, updates["series_id"], user_id)
+    if "series_id" in updates and updates.get("series_id") != post.series_id:
+        if "series_position" not in updates:
+            updates["series_position"] = None
+    
     for k, v in data.model_dump(exclude_unset=True).items():
         setattr(post, k, v)
+    try:
+        await recompute_one_post_from_series(db, post)
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            details=str(e)
+        ) from e
+    await assert_platform_schedule_allowed(
+        db,
+        user_id,
+        post.platform,
+        post.scheduled_at,
+        self_post_id=post.id,
+        batch_peers=None,
+        exclude_ids_from_db={post.id},
+    )
     await db.commit()
     await db.refresh(post)
     return post
