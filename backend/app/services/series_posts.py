@@ -53,10 +53,10 @@ async def apply_series_schedule_to_member_posts(
 	)
 	posts = list(r.scalars().all())
 	for post in posts:
-		new_schedule = await compute_post_scheduled_at(
+		new_schedule = compute_post_scheduled_at(
 			series.starts_at,
 			payload,
-			post.series_position
+			post.series_position,
 		)
 		if new_schedule is not None:
 			post.scheduled_at = new_schedule

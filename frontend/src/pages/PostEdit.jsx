@@ -91,6 +91,11 @@ export default function PostEdit() {
   }, [id, isNew]);
 
   const schedulePattern = seriesContext?.schedule_payload?.pattern || "manual";
+  const seriesLocksSchedule =
+    !!seriesContext &&
+    schedulePattern !== "manual" &&
+    ((isNew && !!seriesIdFromQuery) || (!isNew));
+
   const needsSeriesPosition =
     isNew &&
     seriesIdFromQuery &&
@@ -106,8 +111,12 @@ export default function PostEdit() {
       title: form.title,
       platform: form.platform,
       status: form.status,
-      scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null,
     };
+    if (!seriesLocksSchedule) {
+      payload.scheduled_at = form.scheduled_at
+        ? new Date(form.scheduled_at).toISOString()
+        : null;
+    }
 
     if (isNew && seriesIdFromQuery) {
       // creating post for a series
@@ -183,14 +192,20 @@ export default function PostEdit() {
             ))}
           </select>
         </label>
-        <label>
-          Scheduled at (optional)
-          <input
-            type="datetime-local"
-            value={form.scheduled_at}
-            onChange={(e) => setForm((f) => ({ ...f, scheduled_at: e.target.value }))}
-          />
-        </label>
+        {!seriesLocksSchedule ? (
+          <label>
+            Scheduled at (optional)
+            <input
+              type="datetime-local"
+              value={form.scheduled_at}
+              onChange={(e) => setForm((f) => ({ ...f, scheduled_at: e.target.value }))}
+            />
+          </label>
+        ) : (
+          <p className="field-hint muted">
+            Schedule time for this post comes from the series ({schedulePattern}); it is not edited here.
+          </p>
+        )}
         { isNew && seriesIdFromQuery && (
           <label>
             Series position

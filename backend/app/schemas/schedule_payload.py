@@ -8,7 +8,10 @@ from __future__ import annotations
 from datetime import datetime, time, timedelta, timezone
 from typing import Annotated, Literal, Union
 
-from pydantic import BaseModel, Field, TypeAdapter
+from pydantic import BaseModel, Field, TypeAdapter, model_validator
+
+# Same spacing rule as platform_spacing.MIN_GAP (15 minutes between slots).
+RELATIVE_MIN_GAP_SECONDS = 15 * 60
 
 
 class ScheduleManual(BaseModel):
@@ -16,8 +19,39 @@ class ScheduleManual(BaseModel):
 
 
 class ScheduleRelative(BaseModel):
+    """
+    Series member post times vs series.starts_at.
+
+    Exactly one of:
+    - interval_minutes: post at series_position N is starts_at + N * interval (minutes).
+    - offsets_seconds: post at position N is starts_at + offsets_seconds[N] (seconds).
+    """
+
     pattern: Literal["relative"] = "relative"
-    offsets_seconds: list[int] = Field(..., min_length=1)
+    offsets_seconds: list[int] | None = None
+    interval_minutes: int | None = Field(default=None, ge=15)
+
+    @model_validator(mode="after")
+    def _relative_xor(self) -> "ScheduleRelative":
+        has_interval = self.interval_minutes is not None
+        has_offsets = bool(self.offsets_seconds)
+        if has_interval and has_offsets:
+            raise ValueError(
+                "relative schedule: use only one of interval_minutes or offsets_seconds"
+            )
+        if not has_interval and not has_offsets:
+            raise ValueError(
+                "relative schedule: set interval_minutes (>= 15) or a non-empty offsets_seconds list"
+            )
+        if has_offsets and self.offsets_seconds is not None:
+            offs = self.offsets_seconds
+            for i in range(len(offs) - 1):
+                if offs[i + 1] - offs[i] < RELATIVE_MIN_GAP_SECONDS:
+                    raise ValueError(
+                        "relative offsets_seconds: consecutive positions must be at least "
+                        "15 minutes (900 seconds) apart"
+                    )
+        return self
 
 
 class ScheduleDaily(BaseModel):
@@ -76,6 +110,9 @@ def compute_post_scheduled_at(
     tz = starts_at.tzinfo or timezone.utc
 
     if payload.pattern == "relative":
+        if payload.interval_minutes is not None:
+            return starts_at + timedelta(minutes=int(payload.interval_minutes) * series_position)
+        assert payload.offsets_seconds is not None
         if series_position >= len(payload.offsets_seconds):
             raise ValueError("series_position out of range for relative offsets")
         sec = payload.offsets_seconds[series_position]

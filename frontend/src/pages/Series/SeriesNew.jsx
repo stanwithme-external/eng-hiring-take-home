@@ -11,6 +11,8 @@ export default function SeriesNew() {
 		title: "",
 		starts_at: "",
 		pattern: "manual",
+		relativeStyle: "interval",
+		relativeIntervalMinutes: "60",
 		relativeOffsets: "0, 86400",
 		dailyTime: "09:00",
 		weeklyWeekday: 0,
@@ -81,14 +83,44 @@ export default function SeriesNew() {
 				</label>
 				{
 					form.pattern === "relative" && (
-						<label>
-							Relative Offsets
-							<input
-								type="text"
-								value={form.relativeOffsets}
-								onChange={(e) => setForm((f) => ({ ...f, relativeOffsets: e.target.value }))}
-							/>
-						</label>
+						<>
+							<label>
+								Relative spacing
+								<select
+									value={form.relativeStyle}
+									onChange={(e) => setForm((f) => ({ ...f, relativeStyle: e.target.value }))}
+								>
+									<option value="interval">Even interval (minutes)</option>
+									<option value="offsets">Custom offsets (seconds, comma-separated)</option>
+								</select>
+							</label>
+							{form.relativeStyle === "interval" ? (
+								<label>
+									Minutes between posts
+									<input
+										type="number"
+										min={15}
+										step={1}
+										value={form.relativeIntervalMinutes}
+										onChange={(e) => setForm((f) => ({ ...f, relativeIntervalMinutes: e.target.value }))}
+										required
+									/>
+									<span className="field-hint muted">
+										Post at position N is N × this many minutes after series start (minimum 15 minutes, matching same-platform spacing).
+									</span>
+								</label>
+							) : (
+								<label>
+									Offsets (seconds from series start, comma-separated)
+									<input
+										type="text"
+										value={form.relativeOffsets}
+										onChange={(e) => setForm((f) => ({ ...f, relativeOffsets: e.target.value }))}
+										required
+									/>
+								</label>
+							)}
+						</>
 					)
 				}
 				{
