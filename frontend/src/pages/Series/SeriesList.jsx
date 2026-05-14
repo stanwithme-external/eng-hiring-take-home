@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { Link } from "react-router-dom";
 
-import { seriesApi } from "../api/client";
+import { seriesApi } from "../../api/client";
 
 export default function SeriesList() {
 	const [series, setSeries] = useState([]);
@@ -49,7 +49,7 @@ export default function SeriesList() {
 								<tr key={s.id}>
 									<td>{s.title}</td>
 									<td>{format(new Date(s.starts_at), "MMM d, yyyy HH:mm")}</td>
-									<td>{s.schedule_payload}</td>
+									<td>{s.schedule_payload?.pattern || '-'}</td>
 									<td>
 										<Link to={`/series/${s.id}`} className="btn small">View</Link>
 									</td>

@@ -197,6 +197,7 @@ a:hover {
 /* Posts list */
 .posts-list-page .page-header,
 .series-list-page .page-header,
+.series-page .page-header,
 .post-edit-page .page-header,
 .calendar-page .page-header {
   display: flex;
@@ -231,7 +232,7 @@ a:hover {
   overflow: hidden;
 }
 
-.posts-table, .series-table {
+.posts-table, .series-table, .series-posts-table {
   width: 100%;
   border-collapse: collapse;
 }
@@ -239,14 +240,17 @@ a:hover {
 .posts-table th,
 .posts-table td,
 .series-table th,
-.series-table td {
+.series-table td,
+.series-posts-table th,
+.series-posts-table td {
   padding: 0.75rem 1rem;
   text-align: left;
   border-bottom: 1px solid #f3f4f6;
 }
 
 .posts-table th,
-.series-table th {
+.series-table th,
+.series-posts-table th {
   background: #f9fafb;
   font-weight: 600;
   font-size: 0.75rem;
@@ -255,7 +259,8 @@ a:hover {
 }
 
 .posts-table tbody tr:hover,
-.series-table tbody tr:hover {
+.series-table tbody tr:hover,
+.series-posts-table tbody tr:hover {
   background: #f9fafb;
 }
 
@@ -275,8 +280,8 @@ a:hover {
 .status-published { background: #d1fae5; color: #065f46; }
 .status-failed { background: #fee2e2; color: #991b1b; }
 
-/* Post form */
-.post-form {
+/* Post & Series form */
+.post-form, .series-form {
   max-width: 480px;
   background: #fff;
   padding: 1.5rem;
@@ -284,7 +289,7 @@ a:hover {
   border: 1px solid #e5e7eb;
 }
 
-.post-form label {
+.post-form label, .series-form label {
   display: block;
   margin-bottom: 1rem;
   font-size: 0.875rem;
@@ -293,7 +298,9 @@ a:hover {
 }
 
 .post-form input,
-.post-form select {
+.post-form select,
+.series-form input,
+.series-form select {
   display: block;
   width: 100%;
   margin-top: 0.25rem;
@@ -307,6 +314,45 @@ a:hover {
   display: flex;
   gap: 0.75rem;
   margin-top: 1.5rem;
+}
+
+.muted {
+  color: #6b7280;
+  font-size: 0.875rem;
+}
+
+.breadcrumb {
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-bottom: 1.5rem;
+}
+
+.page-header-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.sub-section-title {
+  font-size: 1.1rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.series-payload {
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+
+.series-payload-pre {
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  overflow: auto;
 }
 
 /* Calendar */

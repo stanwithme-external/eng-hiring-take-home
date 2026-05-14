@@ -6,7 +6,9 @@ import Register from "./pages/Register";
 import PostsList from "./pages/PostsList";
 import PostEdit from "./pages/PostEdit";
 import CalendarPage from "./pages/CalendarPage";
-import SeriesList from "./pages/SeriesList";
+import SeriesList from "./pages/Series/SeriesList";
+import SeriesNew from "./pages/Series/SeriesNew";
+import SeriesDetail from "./pages/Series/SeriesDetail";
 
 export default function App() {
   return (
@@ -27,6 +29,8 @@ export default function App() {
           <Route path="posts/:id/edit" element={<PostEdit />} />
           <Route path="calendar" element={<CalendarPage />} />
           <Route path="series" element={<SeriesList />} />
+          <Route path="series/new" element={<SeriesNew />} />
+          <Route path="series/:id" element={<SeriesDetail />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

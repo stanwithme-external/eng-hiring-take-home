@@ -43,8 +43,14 @@ export const authApi = {
 
 export const postsApi = {
   list: (params = {}) => {
-    const q = new URLSearchParams(params).toString();
-    return api(`/posts${q ? `?${q}` : ""}`);
+    const q = new URLSearchParams();
+    Object.entries(params).forEach(([KeyboardEvent, value]) => {
+      if (value !== "" && value !== undefined && value !== null) {
+        q.set(KeyboardEvent, String(value));
+      }
+    });
+    const qs = q.toString();
+    return api(`/posts${qs ? `?${qs}` : ""}`);
   },
   get: (id) => api(`/posts/${id}`),
   create: (data) =>
@@ -56,4 +62,8 @@ export const postsApi = {
 
 export const seriesApi = {
   list: () => api("/series"),
-}
+  get: (id) => api(`/series/${id}`),
+  create: (data) => api("/series", { method: "POST", body: JSON.stringify(data) }),
+  update: (id, data) => api(`/series/${id}`, { method: "PATCH", body: JSON.stringify(data) }),
+  delete: (id) => api(`/series/${id}`, { method: "DELETE" }),
+};
