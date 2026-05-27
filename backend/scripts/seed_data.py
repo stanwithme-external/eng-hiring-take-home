@@ -13,7 +13,7 @@ from pathlib import Path
 backend = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(backend))
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 from app.core.security import get_password_hash
 from app.models import ContentSeries, Post, User
@@ -43,9 +43,22 @@ def is_slot_available(slots, platform, scheduled_at):
     )
 
 
+def ensure_sqlite_schema(engine):
+    inspector = inspect(engine)
+    if "posts" not in inspector.get_table_names():
+        return
+    columns = {column["name"] for column in inspector.get_columns("posts")}
+    with engine.begin() as connection:
+        if "series_id" not in columns:
+            connection.execute(text("ALTER TABLE posts ADD COLUMN series_id INTEGER"))
+        if "series_position" not in columns:
+            connection.execute(text("ALTER TABLE posts ADD COLUMN series_position INTEGER"))
+
+
 def main():
     engine = create_engine(DATABASE_URL, echo=False)
     Base.metadata.create_all(engine)
+    ensure_sqlite_schema(engine)
     Session = sessionmaker(bind=engine)
     session = Session()
 
