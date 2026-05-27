@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { api, authApi, postsApi } from './client'
+import { api, authApi, postsApi, seriesApi } from './client'
 
 describe('api', () => {
   const originalFetch = globalThis.fetch
@@ -146,6 +146,45 @@ describe('postsApi', () => {
         method: 'POST',
         body: JSON.stringify({ title: 'T', platform: 'youtube', status: 'draft' }),
       })
+    )
+  })
+})
+
+describe('seriesApi', () => {
+  const originalFetch = globalThis.fetch
+  beforeEach(() => {
+    globalThis.fetch = vi.fn()
+  })
+  afterEach(() => {
+    globalThis.fetch = originalFetch
+  })
+
+  it('create sends POST to /series with body', async () => {
+    const payload = { name: 'Launch', cadence: 'weekly', posts: [] }
+    globalThis.fetch.mockResolvedValueOnce({
+      ok: true,
+      status: 201,
+      json: async () => ({ id: 1, ...payload }),
+    })
+    await seriesApi.create(payload)
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/series'),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify(payload),
+      })
+    )
+  })
+
+  it('delete sends DELETE to /series/:id', async () => {
+    globalThis.fetch.mockResolvedValueOnce({
+      ok: true,
+      status: 204,
+    })
+    await seriesApi.delete(3)
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      expect.stringContaining('/series/3'),
+      expect.objectContaining({ method: 'DELETE' })
     )
   })
 })
