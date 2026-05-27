@@ -30,6 +30,79 @@ async def test_create_post(client: AsyncClient, auth_headers: dict):
 
 
 @pytest.mark.asyncio
+async def test_create_post_rejects_same_platform_within_15_minutes(client: AsyncClient, auth_headers: dict):
+    r = await client.post(
+        "/api/posts",
+        headers=auth_headers,
+        json={
+            "title": "Launch announcement",
+            "platform": "instagram",
+            "status": "scheduled",
+            "scheduled_at": "2026-06-01T10:00:00Z",
+        },
+    )
+    assert r.status_code == 201
+
+    conflict = await client.post(
+        "/api/posts",
+        headers=auth_headers,
+        json={
+            "title": "Launch reminder",
+            "platform": "instagram",
+            "status": "scheduled",
+            "scheduled_at": "2026-06-01T10:14:00Z",
+        },
+    )
+    assert conflict.status_code == 409
+    assert "15 minutes apart" in conflict.json()["detail"]
+
+    allowed = await client.post(
+        "/api/posts",
+        headers=auth_headers,
+        json={
+            "title": "Launch follow-up",
+            "platform": "instagram",
+            "status": "scheduled",
+            "scheduled_at": "2026-06-01T10:15:00Z",
+        },
+    )
+    assert allowed.status_code == 201
+
+
+@pytest.mark.asyncio
+async def test_update_post_rejects_same_platform_schedule_conflict(client: AsyncClient, auth_headers: dict):
+    first = await client.post(
+        "/api/posts",
+        headers=auth_headers,
+        json={
+            "title": "Announcement",
+            "platform": "linkedin",
+            "status": "scheduled",
+            "scheduled_at": "2026-06-01T10:00:00Z",
+        },
+    )
+    assert first.status_code == 201
+    second = await client.post(
+        "/api/posts",
+        headers=auth_headers,
+        json={
+            "title": "Follow-up",
+            "platform": "linkedin",
+            "status": "scheduled",
+            "scheduled_at": "2026-06-01T10:30:00Z",
+        },
+    )
+    assert second.status_code == 201
+
+    r = await client.patch(
+        f"/api/posts/{second.json()['id']}",
+        headers=auth_headers,
+        json={"scheduled_at": "2026-06-01T10:10:00Z"},
+    )
+    assert r.status_code == 409
+
+
+@pytest.mark.asyncio
 async def test_list_posts_returns_own(client: AsyncClient, auth_headers: dict):
     await client.post(
         "/api/posts",
