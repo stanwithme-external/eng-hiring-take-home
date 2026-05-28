@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { format } from "date-fns";
 import { seriesApi } from "../api/client";
+import { formatLocalDateTime } from "../utils/datetime";
+import { scheduledAt, schedulePreview } from "./seriesSchedule";
 
 const PLATFORMS = ["youtube", "instagram", "twitter", "tiktok", "linkedin"];
 const STATUSES = ["draft", "scheduled", "published", "failed"];
@@ -37,14 +38,8 @@ function createDefaultDraft() {
   };
 }
 
-function scheduledAt(startDate, offsetDays, time) {
-  const [year, month, day] = startDate.split("-").map(Number);
-  const [hours, minutes] = time.split(":").map(Number);
-  return new Date(year, month - 1, day + Number(offsetDays || 0), hours, minutes).toISOString();
-}
-
 function formatDate(value) {
-  return value ? format(new Date(value), "MMM d, yyyy HH:mm") : "Unscheduled";
+  return formatLocalDateTime(value);
 }
 
 export default function SeriesPage() {
@@ -52,7 +47,9 @@ export default function SeriesPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
   const [draft, setDraft] = useState(createDefaultDraft);
+  const savingRef = useRef(false);
 
   const loadSeries = async () => {
     const data = await seriesApi.list();
@@ -125,7 +122,10 @@ export default function SeriesPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (savingRef.current) return;
+    savingRef.current = true;
     setError("");
+    setSuccess("");
     setSaving(true);
     const posts = draft.stages
       .filter((stage) => stage.title.trim())
@@ -138,17 +138,19 @@ export default function SeriesPage() {
       }));
 
     try {
-      await seriesApi.create({
+      const created = await seriesApi.create({
         name: draft.name.trim(),
         description: draft.description.trim() || null,
         cadence: draft.cadence,
         posts,
       });
       setDraft(createDefaultDraft());
+      setSuccess(`Created "${created.name}".`);
       await loadSeries();
     } catch (err) {
       setError(err.message || "Series could not be saved");
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -223,59 +225,64 @@ export default function SeriesPage() {
         </div>
 
         {error && <div className="error">{error}</div>}
+        {success && <div className="success">{success}</div>}
 
         <div className="stage-list">
-          {draft.stages.map((stage, index) => (
-            <div className="stage-row" key={index}>
-              <span className="stage-number">{index + 1}</span>
-              <label>
-                Stage
-                <input
-                  type="text"
-                  value={stage.title}
-                  onChange={(event) => updateStage(index, { title: event.target.value })}
-                  required
-                />
-              </label>
-              <label>
-                Offset
-                <input
-                  type="number"
-                  min="0"
-                  value={stage.offset_days}
-                  onChange={(event) => updateStage(index, { offset_days: event.target.value })}
-                />
-              </label>
-              <label>
-                Time
-                <input
-                  type="time"
-                  value={stage.time}
-                  onChange={(event) => updateStage(index, { time: event.target.value })}
-                  required
-                />
-              </label>
-              <label>
-                Status
-                <select
-                  value={stage.status}
-                  onChange={(event) => updateStage(index, { status: event.target.value })}
+          {draft.stages.map((stage, index) => {
+            const preview = schedulePreview(draft.start_date, stage.offset_days, stage.time);
+            return (
+              <div className="stage-row" key={index}>
+                <span className="stage-number">{index + 1}</span>
+                <label>
+                  Stage
+                  <input
+                    type="text"
+                    value={stage.title}
+                    onChange={(event) => updateStage(index, { title: event.target.value })}
+                    required
+                  />
+                </label>
+                <label>
+                  Offset
+                  <input
+                    type="number"
+                    min="0"
+                    value={stage.offset_days}
+                    onChange={(event) => updateStage(index, { offset_days: event.target.value })}
+                  />
+                </label>
+                <label>
+                  Time
+                  <input
+                    type="time"
+                    value={stage.time}
+                    onChange={(event) => updateStage(index, { time: event.target.value })}
+                    required
+                  />
+                </label>
+                <label>
+                  Status
+                  <select
+                    value={stage.status}
+                    onChange={(event) => updateStage(index, { status: event.target.value })}
+                  >
+                    {STATUSES.map((status) => (
+                      <option key={status} value={status}>{status}</option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="btn small"
+                  onClick={() => removeStage(index)}
+                  disabled={draft.stages.length === 1}
                 >
-                  {STATUSES.map((status) => (
-                    <option key={status} value={status}>{status}</option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                className="btn small"
-                onClick={() => removeStage(index)}
-                disabled={draft.stages.length === 1}
-              >
-                Remove
-              </button>
-            </div>
-          ))}
+                  Remove
+                </button>
+                {preview && <div className="stage-preview">{preview}</div>}
+              </div>
+            );
+          })}
         </div>
 
         <div className="form-actions">

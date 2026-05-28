@@ -30,6 +30,26 @@ async def test_create_post(client: AsyncClient, auth_headers: dict):
 
 
 @pytest.mark.asyncio
+async def test_create_post_stores_and_returns_scheduled_time_as_utc(client: AsyncClient, auth_headers: dict):
+    r = await client.post(
+        "/api/posts",
+        headers=auth_headers,
+        json={
+            "title": "Evening local post",
+            "platform": "instagram",
+            "status": "scheduled",
+            "scheduled_at": "2026-05-27T21:45:00-04:00",
+        },
+    )
+    assert r.status_code == 201
+    assert r.json()["scheduled_at"] == "2026-05-28T01:45:00Z"
+
+    fetched = await client.get(f"/api/posts/{r.json()['id']}", headers=auth_headers)
+    assert fetched.status_code == 200
+    assert fetched.json()["scheduled_at"] == "2026-05-28T01:45:00Z"
+
+
+@pytest.mark.asyncio
 async def test_create_post_rejects_same_platform_within_15_minutes(client: AsyncClient, auth_headers: dict):
     r = await client.post(
         "/api/posts",
@@ -55,6 +75,8 @@ async def test_create_post_rejects_same_platform_within_15_minutes(client: Async
     )
     assert conflict.status_code == 409
     assert "15 minutes apart" in conflict.json()["detail"]
+    assert "2026-06-01T10:14:00Z" in conflict.json()["detail"]
+    assert "2026-06-01T10:00:00Z" in conflict.json()["detail"]
 
     allowed = await client.post(
         "/api/posts",

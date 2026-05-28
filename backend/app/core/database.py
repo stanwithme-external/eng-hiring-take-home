@@ -32,6 +32,11 @@ async def get_db():
             await session.close()
 
 
+# Trade-off: a proper migration tool (Alembic) is the right answer in production,
+# but for a take-home with one additive change this SQLite-only ALTER avoids the
+# setup cost while still letting existing local databases pick up the new columns
+# without a manual `rm scheduler.db`. Swap for Alembic the moment the schema
+# evolves further or this ships beyond SQLite.
 def _ensure_sqlite_schema(connection):
     if engine.dialect.name != "sqlite":
         return

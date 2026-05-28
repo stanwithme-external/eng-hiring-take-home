@@ -201,6 +201,15 @@ a:hover {
   font-size: 0.875rem;
 }
 
+.success {
+  padding: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+  background: #ecfdf5;
+  color: #047857;
+  border-radius: 6px;
+  font-size: 0.875rem;
+}
+
 .loading {
   padding: 2rem;
   text-align: center;
@@ -401,6 +410,12 @@ a:hover {
   font-weight: 700;
 }
 
+.stage-preview {
+  grid-column: 2 / -1;
+  color: #6b7280;
+  font-size: 0.8125rem;
+}
+
 .series-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
@@ -535,6 +550,10 @@ a:hover {
 
   .stage-number {
     width: 32px;
+  }
+
+  .stage-preview {
+    grid-column: 1 / -1;
   }
 
   .series-card-header {

@@ -4,6 +4,7 @@ import { format, parse, startOfWeek, getDay } from "date-fns";
 import { enUS } from "date-fns/locale";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import { postsApi, seriesApi } from "../api/client";
+import { parseUtcDate, userTimeZone } from "../utils/datetime";
 
 const locales = { "en-US": enUS };
 const localizer = dateFnsLocalizer({
@@ -25,13 +26,18 @@ export default function CalendarPage() {
         const seriesById = Object.fromEntries(series.map((item) => [item.id, item]));
         const evts = posts
           .filter((p) => p.scheduled_at)
-          .map((p) => ({
-            id: p.id,
-            title: p.series_id ? `${seriesById[p.series_id]?.name || "Series"}: ${p.title}` : p.title,
-            start: new Date(p.scheduled_at),
-            end: new Date(new Date(p.scheduled_at).getTime() + 60 * 60 * 1000),
-            resource: { platform: p.platform, status: p.status, series_id: p.series_id },
-          }));
+          .map((p) => {
+            const start = parseUtcDate(p.scheduled_at);
+            if (!start) return null;
+            return {
+              id: p.id,
+              title: p.series_id ? `${seriesById[p.series_id]?.name || "Series"}: ${p.title}` : p.title,
+              start,
+              end: new Date(start.getTime() + 60 * 60 * 1000),
+              resource: { platform: p.platform, status: p.status, series_id: p.series_id },
+            };
+          })
+          .filter(Boolean);
         setEvents(evts);
       })
       .catch(() => {})
@@ -43,7 +49,9 @@ export default function CalendarPage() {
   return (
     <div className="calendar-page">
       <h1>Calendar</h1>
-      <p className="calendar-hint">Scheduled posts appear as events. Only posts with a scheduled time are shown.</p>
+      <p className="calendar-hint">
+        Scheduled posts appear as events in {userTimeZone()}. Only posts with a scheduled time are shown.
+      </p>
       <div className="calendar-wrap">
         <Calendar
           localizer={localizer}

@@ -9,7 +9,7 @@ from app.core.database import get_db
 from app.models.post import Post
 from app.models.series import ContentSeries
 from app.schemas.post import PostCreate, PostUpdate, PostResponse
-from app.services.scheduling import ScheduleCandidate, assert_no_existing_conflict
+from app.services.scheduling import ScheduleCandidate, assert_no_existing_conflict, to_utc_naive
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 
@@ -57,19 +57,20 @@ async def create_post(
     user_id: Annotated[int, Depends(get_current_user_id)],
 ):
     await _assert_series_owned(db, user_id, data.series_id)
+    scheduled_at = to_utc_naive(data.scheduled_at)
     await assert_no_existing_conflict(
         db,
         user_id,
         ScheduleCandidate(
             title=data.title,
             platform=data.platform,
-            scheduled_at=data.scheduled_at,
+            scheduled_at=scheduled_at,
         ),
     )
     post = Post(
         title=data.title,
         platform=data.platform,
-        scheduled_at=data.scheduled_at,
+        scheduled_at=scheduled_at,
         status=data.status,
         owner_id=user_id,
         series_id=data.series_id,
@@ -108,6 +109,8 @@ async def update_post(
     updates = data.model_dump(exclude_unset=True)
     if "series_id" in updates:
         await _assert_series_owned(db, user_id, updates["series_id"])
+    if "scheduled_at" in updates:
+        updates["scheduled_at"] = to_utc_naive(updates["scheduled_at"])
     candidate = ScheduleCandidate(
         title=updates.get("title", post.title),
         platform=updates.get("platform", post.platform),

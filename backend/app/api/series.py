@@ -18,6 +18,7 @@ from app.services.scheduling import (
     ScheduleCandidate,
     assert_no_existing_conflict,
     assert_no_internal_conflicts,
+    to_utc_naive,
 )
 
 router = APIRouter(prefix="/series", tags=["series"])
@@ -62,13 +63,17 @@ async def create_series(
     db: Annotated[AsyncSession, Depends(get_db)],
     user_id: Annotated[int, Depends(get_current_user_id)],
 ):
+    posts_with_schedule = [
+        (post, to_utc_naive(post.scheduled_at))
+        for post in data.posts
+    ]
     candidates = [
         ScheduleCandidate(
             title=post.title,
             platform=post.platform,
-            scheduled_at=post.scheduled_at,
+            scheduled_at=scheduled_at,
         )
-        for post in data.posts
+        for post, scheduled_at in posts_with_schedule
     ]
     assert_no_internal_conflicts(candidates)
     for candidate in candidates:
@@ -83,12 +88,12 @@ async def create_series(
     db.add(series)
     await db.flush()
 
-    for index, post_data in enumerate(data.posts, start=1):
+    for index, (post_data, scheduled_at) in enumerate(posts_with_schedule, start=1):
         db.add(
             Post(
                 title=post_data.title,
                 platform=post_data.platform,
-                scheduled_at=post_data.scheduled_at,
+                scheduled_at=scheduled_at,
                 status=post_data.status,
                 owner_id=user_id,
                 series_id=series.id,

@@ -1,7 +1,17 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer
+
+
+def _serialize_utc(value: Optional[datetime]) -> Optional[str]:
+    if value is None:
+        return None
+    if value.tzinfo is None:
+        value = value.replace(tzinfo=timezone.utc)
+    else:
+        value = value.astimezone(timezone.utc)
+    return value.isoformat(timespec="seconds").replace("+00:00", "Z")
 
 
 class PostBase(BaseModel):
@@ -31,6 +41,10 @@ class PostResponse(PostBase):
     owner_id: int
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
+
+    @field_serializer("scheduled_at", "created_at", "updated_at", when_used="json")
+    def serialize_utc_datetimes(self, value: Optional[datetime]) -> Optional[str]:
+        return _serialize_utc(value)
 
     class Config:
         from_attributes = True

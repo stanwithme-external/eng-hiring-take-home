@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams, Link, useSearchParams } from "react-router-dom";
 import { postsApi, seriesApi } from "../api/client";
+import {
+  localInputToUtcIso,
+  toDateTimeLocalInput,
+  userTimeZone,
+} from "../utils/datetime";
 
 const PLATFORMS = ["youtube", "instagram", "twitter", "tiktok", "linkedin"];
 const STATUSES = ["draft", "scheduled", "published", "failed"];
@@ -49,9 +54,7 @@ export default function PostEdit() {
         setForm({
           title: p.title,
           platform: p.platform,
-          scheduled_at: p.scheduled_at
-            ? new Date(p.scheduled_at).toISOString().slice(0, 16)
-            : "",
+          scheduled_at: toDateTimeLocalInput(p.scheduled_at),
           status: p.status,
           series_id: p.series_id ? String(p.series_id) : "",
           series_position: p.series_position ? String(p.series_position) : "",
@@ -69,7 +72,7 @@ export default function PostEdit() {
       title: form.title,
       platform: form.platform,
       status: form.status,
-      scheduled_at: form.scheduled_at ? new Date(form.scheduled_at).toISOString() : null,
+      scheduled_at: localInputToUtcIso(form.scheduled_at),
       series_id: form.series_id ? Number(form.series_id) : null,
       series_position: form.series_position ? Number(form.series_position) : null,
     };
@@ -142,7 +145,7 @@ export default function PostEdit() {
           />
         </label>
         <label>
-          Scheduled at (optional)
+          Scheduled at ({userTimeZone()}, optional)
           <input
             type="datetime-local"
             value={form.scheduled_at}

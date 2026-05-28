@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { postsApi, seriesApi } from "../api/client";
-import { format } from "date-fns";
+import { formatLocalDateTime } from "../utils/datetime";
 
 export default function PostsList() {
   const [posts, setPosts] = useState([]);
@@ -113,9 +113,7 @@ export default function PostsList() {
                     )}
                   </td>
                   <td>
-                    {p.scheduled_at
-                      ? format(new Date(p.scheduled_at), "MMM d, yyyy HH:mm")
-                      : "—"}
+                    {formatLocalDateTime(p.scheduled_at, "—")}
                   </td>
                   <td><span className={`status status-${p.status}`}>{p.status}</span></td>
                   <td>

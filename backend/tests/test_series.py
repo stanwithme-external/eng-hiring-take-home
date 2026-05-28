@@ -70,6 +70,8 @@ async def test_create_series_rejects_internal_schedule_conflicts(client: AsyncCl
     )
     assert r.status_code == 409
     assert "15 minutes apart" in r.json()["detail"]
+    assert "2026-06-01T10:00:00Z" in r.json()["detail"]
+    assert "2026-06-01T10:12:00Z" in r.json()["detail"]
 
     listed = await client.get("/api/series", headers=auth_headers)
     assert listed.status_code == 200
